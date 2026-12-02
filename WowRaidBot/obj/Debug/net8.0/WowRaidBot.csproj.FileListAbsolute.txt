@@ -1,0 +1,14 @@
+C:\Users\brend\wow-raid-bot\WowRaidBot\bin\Debug\net8.0\WowRaidBot.exe
+C:\Users\brend\wow-raid-bot\WowRaidBot\bin\Debug\net8.0\WowRaidBot.deps.json
+C:\Users\brend\wow-raid-bot\WowRaidBot\bin\Debug\net8.0\WowRaidBot.runtimeconfig.json
+C:\Users\brend\wow-raid-bot\WowRaidBot\bin\Debug\net8.0\WowRaidBot.dll
+C:\Users\brend\wow-raid-bot\WowRaidBot\bin\Debug\net8.0\WowRaidBot.pdb
+C:\Users\brend\wow-raid-bot\WowRaidBot\obj\Debug\net8.0\WowRaidBot.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\brend\wow-raid-bot\WowRaidBot\obj\Debug\net8.0\WowRaidBot.AssemblyInfoInputs.cache
+C:\Users\brend\wow-raid-bot\WowRaidBot\obj\Debug\net8.0\WowRaidBot.AssemblyInfo.cs
+C:\Users\brend\wow-raid-bot\WowRaidBot\obj\Debug\net8.0\WowRaidBot.csproj.CoreCompileInputs.cache
+C:\Users\brend\wow-raid-bot\WowRaidBot\obj\Debug\net8.0\WowRaidBot.dll
+C:\Users\brend\wow-raid-bot\WowRaidBot\obj\Debug\net8.0\refint\WowRaidBot.dll
+C:\Users\brend\wow-raid-bot\WowRaidBot\obj\Debug\net8.0\WowRaidBot.pdb
+C:\Users\brend\wow-raid-bot\WowRaidBot\obj\Debug\net8.0\WowRaidBot.genruntimeconfig.cache
+C:\Users\brend\wow-raid-bot\WowRaidBot\obj\Debug\net8.0\ref\WowRaidBot.dll
