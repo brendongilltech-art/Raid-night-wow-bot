@@ -1,8 +1,11 @@
-﻿using Discord;
+﻿// WowRaidBot - A Discord bot for managing World of Warcraft raids.
+//import discord libraries and our own raid models.
+using Discord;
 using Discord.WebSocket;
 using WowRaidBot.Models;
 using System.Linq;
 
+// Tell Discord what events we want the bot to receive.
 var config = new DiscordSocketConfig
 {
     GatewayIntents =
@@ -11,21 +14,31 @@ var config = new DiscordSocketConfig
         GatewayIntents.MessageContent
 };
 
+// Create the Discord Client.
 var client = new DiscordSocketClient(config);
 
+// Store all raids in memory. 
+// Raids are lost when the bot stops.
 var raids = new List<Raid>();
+
+// Store player signups in memory 
+// Signups are cleared when the bot restarts.
 var signups = new List<RaidSignup>();
 
+// Tell Discord which methods to run when events happen.
 client.Log += Log;
 client.MessageReceived += MessageReceived;
 
+// Read the bot token from the enironment variable.
 var token = Environment.GetEnvironmentVariable("DISCORD_TOKEN");
 
+// Log in and connect to dicsord
 await client.LoginAsync(TokenType.Bot, token);
 await client.StartAsync();
 
 Console.WriteLine("Bot is running...");
 
+//Keep the program alive forever.
 await Task.Delay(-1);
 
 Task Log(LogMessage msg)
@@ -34,25 +47,32 @@ Task Log(LogMessage msg)
     return Task.CompletedTask;
 }
 
+// This method runs every time discord sends us a message.
+// Every cmmand a user sends passes through this method.
+// Discord Calls this method automatically when a message is recieved.
 async Task MessageReceived(SocketMessage message)
 {
+    // Write message information to the terminal for debugging. 
     Console.WriteLine("=== MESSAGE RECEIVED ===");
     Console.WriteLine($"Author: {message.Author.Username}");
     Console.WriteLine($"Content: '{message.Content}'");
 
-    if (message.Author.IsBot)
+   //Ignore messages sent by bots, including itself.
+   if (message.Author.IsBot)
         return;
 
+    // Convert the command to lowercase to users can type
+    // !Raid, !RAID, or !raid amd get the same result.
     var command = message.Content.ToLower();
 
-    // Ping
+    // Simple test command to verify the bot is working.
     if (command == "!ping")
     {
         await message.Channel.SendMessageAsync("Pong!");
         return;
     }
 
-    // Create Raid
+    // Create a new Raid and save it to mmemory.
     if (command.StartsWith("!raid create"))
     {
         var parts = message.Content.Split(' ');
@@ -80,8 +100,36 @@ async Task MessageReceived(SocketMessage message)
 
         return;
     }
+    
+    // Delete a raid and all signups for that raid. 
+       if (command.StartsWith("!raid delete"))
+    {
+        var parts = message.Content.Split(' ');
 
-    // List Raids
+        if (parts.Length < 3)
+        {
+            await message.Channel.SendMessageAsync(
+                "Usage: !raid delete <raid>"
+            );
+            return;
+        }
+
+        var raidName = parts[2];
+
+        // Remove the raid from memory.
+        raids.RemoveAll(r => r.Name.Equals(raidName, StringComparison.OrdinalIgnoreCase));
+
+        // Remove all signups for this raid from memory.
+        signups.RemoveAll(s => s.RaidName.Equals(raidName, StringComparison.OrdinalIgnoreCase));
+
+        await message.Channel.SendMessageAsync(
+            $"❌ Raid '{raidName}' and all signups removed."
+        );
+
+        return; 
+    }
+
+    // Show all raids Currently Stored in Memory
     if (command == "!raid list")
     {
         if (!raids.Any())
@@ -104,7 +152,7 @@ async Task MessageReceived(SocketMessage message)
         return;
     }
 
-    // Signup
+    // Let a player signup for a raid with a role (Tank, Healer, DPS)
     if (command.StartsWith("!raid signup"))
     {
         var parts = message.Content.Split(' ');
@@ -123,6 +171,7 @@ async Task MessageReceived(SocketMessage message)
                 && s.PlayerName == message.Author.Username
         );
 
+        // stop duplicate signups for the same raid by the same player.
         if (existingSignup != null)
         {
             await message.Channel.SendMessageAsync(
@@ -131,6 +180,7 @@ async Task MessageReceived(SocketMessage message)
             return;
         }
 
+        // Save the signup into our signup list in memory. 
         var signup = new RaidSignup
         {
             RaidName = parts[2],
@@ -146,9 +196,47 @@ async Task MessageReceived(SocketMessage message)
 
         return;
     }
+        // Allow a player to leave a raid they previously signed up for.
+    if (command.StartsWith("!raid remove"))
+    {
+        var parts = message.Content.Split(' ');
 
-    // Roster
-    if (command.StartsWith("!raid roster"))
+        if (parts.Length < 3)
+        {
+            await message.Channel.SendMessageAsync(
+                "Usage: !raid remove <raid>"
+            );
+            return;
+        }
+
+        var raidName = parts[2];
+
+        // Search the signup list for this player and raid. If found, remove it from the list.
+        var signupToRemove = signups.FirstOrDefault(
+            s =>
+                s.RaidName.Equals(raidName, StringComparison.OrdinalIgnoreCase)
+                && s.PlayerName == message.Author.Username
+        );
+
+        if (signupToRemove == null)
+        {
+            await message.Channel.SendMessageAsync(
+                "You are not signed up for this raid."
+            );
+            return;
+        }
+
+        // Remove the signup from memory.
+        signups.Remove(signupToRemove);
+
+        await message.Channel.SendMessageAsync(
+            $"❌ {message.Author.Username} removed from {raidName}"
+        );
+
+        return;
+    }
+
+        if (command.StartsWith("!raid roster"))
     {
         var parts = message.Content.Split(' ');
 
@@ -162,11 +250,14 @@ async Task MessageReceived(SocketMessage message)
 
         var raidName = parts[2];
 
+        // Start with every signup in memory..
         var roster = signups
+            // Keep only signups for the requested raid.
             .Where(s =>
                 s.RaidName.Equals(
                     raidName,
                     StringComparison.OrdinalIgnoreCase))
+            // Convert the results into a new list.
             .ToList();
 
         if (!roster.Any())
@@ -177,6 +268,7 @@ async Task MessageReceived(SocketMessage message)
             return;
         }
 
+        // Split the roster into three groups based on role.
         var tanks = roster.Where(r => r.Role.Equals("Tank", StringComparison.OrdinalIgnoreCase));
         var healers = roster.Where(r => r.Role.Equals("Healer", StringComparison.OrdinalIgnoreCase));
         var dps = roster.Where(r => r.Role.Equals("DPS", StringComparison.OrdinalIgnoreCase));
@@ -187,6 +279,7 @@ async Task MessageReceived(SocketMessage message)
             $"Healers\n{string.Join("\n", healers.Select(h => "- " + h.PlayerName))}\n\n" +
             $"DPS\n{string.Join("\n", dps.Select(d => "- " + d.PlayerName))}";
 
+        // Display the roster back to Discord
         await message.Channel.SendMessageAsync(response);
 
         return;
