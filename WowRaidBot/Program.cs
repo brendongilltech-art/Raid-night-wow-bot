@@ -58,6 +58,13 @@ async Task MessageReceived(SocketMessage message)
 
     // Create Raid
     if (command.StartsWith("!raid create"))
+
+    {
+        await CreateRaid(message);
+        return;
+    }
+
+    async Task CreateRaid(SocketMessage message)
     {
         var parts = message.Content.Split(' ');
 
@@ -85,6 +92,7 @@ async Task MessageReceived(SocketMessage message)
 
         return;
     }
+   
 
     // Delete Raid
     if (command.StartsWith("!raid delete"))
