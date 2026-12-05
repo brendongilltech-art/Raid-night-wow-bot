@@ -2,6 +2,7 @@
 using Discord.WebSocket;
 using WowRaidBot.Models;
 using System.Linq;
+using System.Text.Json;
 
 var config = new DiscordSocketConfig
 {
@@ -13,8 +14,12 @@ var config = new DiscordSocketConfig
 
 var client = new DiscordSocketClient(config);
 
-var raids = new List<Raid>();
-var signups = new List<RaidSignup>();
+var raids = LoadRaids();
+var signups = LoadSignups();
+
+const string RaidFile = "raids.json";
+const string SignupFile = "signups.json";
+
 
 client.Log += Log;
 client.MessageReceived += MessageReceived;
@@ -72,6 +77,7 @@ async Task MessageReceived(SocketMessage message)
         };
 
         raids.Add(raid);
+        SaveRaids();
 
         await message.Channel.SendMessageAsync(
             $"✅ Raid Created\n\nName: {raid.Name}\nDate: {raid.Date}\nCreated By: {raid.CreatedBy}"
@@ -99,11 +105,13 @@ async Task MessageReceived(SocketMessage message)
             r => r.Name.Equals(
                 raidName,
                 StringComparison.OrdinalIgnoreCase));
+        SaveRaids();
 
         signups.RemoveAll(
             s => s.RaidName.Equals(
                 raidName,
                 StringComparison.OrdinalIgnoreCase));
+        SaveSignups();
 
         await message.Channel.SendMessageAsync(
             $"❌ Raid '{raidName}' and all signups removed."
@@ -170,6 +178,7 @@ async Task MessageReceived(SocketMessage message)
         };
 
         signups.Add(signup);
+        SaveSignups();
 
         await message.Channel.SendMessageAsync(
             $"✅ {message.Author.Username} signed up for {signup.RaidName} as {signup.Role}"
@@ -208,6 +217,7 @@ async Task MessageReceived(SocketMessage message)
         }
 
         signups.Remove(signupToRemove);
+        SaveSignups();
 
         await message.Channel.SendMessageAsync(
             $"❌ {message.Author.Username} removed from {raidName}"
@@ -266,3 +276,48 @@ async Task MessageReceived(SocketMessage message)
         return;
     }
 }
+    List<Raid> LoadRaids()
+        {
+        if (!File.Exists(RaidFile))
+            return new List<Raid>();
+
+        var json = File.ReadAllText(RaidFile);
+
+        return JsonSerializer.Deserialize<List<Raid>>(json)
+            ?? new List<Raid>();
+        }
+
+    List<RaidSignup> LoadSignups()
+        {
+        if (!File.Exists(SignupFile))
+            return new List<RaidSignup>();
+
+        var json = File.ReadAllText(SignupFile);
+
+        return JsonSerializer.Deserialize<List<RaidSignup>>(json)
+            ?? new List<RaidSignup>();
+        }
+
+    void SaveRaids()
+        {
+        var json = JsonSerializer.Serialize(
+            raids,
+            new JsonSerializerOptions
+            {
+                WriteIndented = true
+            });
+
+        File.WriteAllText(RaidFile, json);
+        }
+
+    void SaveSignups()
+        {
+        var json = JsonSerializer.Serialize(
+            signups,
+            new JsonSerializerOptions
+            {
+                WriteIndented = true
+            });
+
+        File.WriteAllText(SignupFile, json);
+        }
