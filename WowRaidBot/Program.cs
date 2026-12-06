@@ -64,6 +64,14 @@ async Task MessageReceived(SocketMessage message)
         return;
     }
 
+    // Delete Raid
+    if (command.StartsWith("!raid delete"))
+
+    {
+        await DeleteRaid (message);
+        return;
+    }
+
     async Task CreateRaid(SocketMessage message)
     {
         var parts = message.Content.Split(' ');
@@ -92,40 +100,37 @@ async Task MessageReceived(SocketMessage message)
 
         return;
     }
-   
-
-    // Delete Raid
-    if (command.StartsWith("!raid delete"))
+    async Task DeleteRaid(SocketMessage message)
     {
-        var parts = message.Content.Split(' ');
+    var parts = message.Content.Split(' ');
 
-        if (parts.Length < 3)
-        {
-            await message.Channel.SendMessageAsync(
-                "Usage: !raid delete <raid>"
-            );
-            return;
-        }
-
-        var raidName = parts[2];
-
-        raids.RemoveAll(
-            r => r.Name.Equals(
-                raidName,
-                StringComparison.OrdinalIgnoreCase));
-        SaveRaids();
-
-        signups.RemoveAll(
-            s => s.RaidName.Equals(
-                raidName,
-                StringComparison.OrdinalIgnoreCase));
-        SaveSignups();
-
+    if (parts.Length < 3)
+    {
         await message.Channel.SendMessageAsync(
-            $"❌ Raid '{raidName}' and all signups removed."
+            "Usage: !raid delete <raid>"
         );
-
         return;
+    }
+
+    var raidName = parts[2];
+
+    raids.RemoveAll(
+        r => r.Name.Equals(
+            raidName,
+            StringComparison.OrdinalIgnoreCase));
+
+    SaveRaids();
+
+    signups.RemoveAll(
+        s => s.RaidName.Equals(
+            raidName,
+            StringComparison.OrdinalIgnoreCase));
+
+    SaveSignups();
+
+    await message.Channel.SendMessageAsync(
+        $"❌ Raid '{raidName}' and all signups removed."
+    );
     }
 
     // List Raids
