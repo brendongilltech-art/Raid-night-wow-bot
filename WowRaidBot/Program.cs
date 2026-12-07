@@ -71,6 +71,32 @@ async Task MessageReceived(SocketMessage message)
         await DeleteRaid (message);
         return;
     }
+    
+    // List Raids
+    if (command == "!raid list")
+    {
+        await RaidList(message);
+        return;
+    }
+
+    // Signup
+    if (command.StartsWith("!raid signup"))
+    {
+        await SignUpRaid(message);
+        return;
+    }
+    // Remove Signup
+    if (command.StartsWith("!raid remove"))
+    {
+        await RemoveSignup(message);
+        return;
+    }
+    // Roster
+    if (command.StartsWith("!raid roster"))
+    {
+        await Roster(message);
+        return;
+    }
 
     async Task CreateRaid(SocketMessage message)
     {
@@ -91,6 +117,19 @@ async Task MessageReceived(SocketMessage message)
             CreatedBy = message.Author.Username
         };
 
+        var existingRaid = raids.FirstOrDefault(
+            r => r.Name.Equals(
+                raid.Name,
+                StringComparison.OrdinalIgnoreCase));
+
+        if (existingRaid != null)
+        {
+            await message.Channel.SendMessageAsync(
+                "A raid with that name already exists."
+            );
+            return;
+        }
+
         raids.Add(raid);
         SaveRaids();
 
@@ -100,6 +139,7 @@ async Task MessageReceived(SocketMessage message)
 
         return;
     }
+
     async Task DeleteRaid(SocketMessage message)
     {
     var parts = message.Content.Split(' ');
@@ -112,7 +152,7 @@ async Task MessageReceived(SocketMessage message)
         return;
     }
 
-    var raidName = parts[2];
+     var raidName = parts[2];
 
     raids.RemoveAll(
         r => r.Name.Equals(
@@ -133,75 +173,71 @@ async Task MessageReceived(SocketMessage message)
     );
     }
 
-    // List Raids
-    if (command == "!raid list")
+    async Task RaidList(SocketMessage message)
     {
-        if (!raids.Any())
-        {
-            await message.Channel.SendMessageAsync(
-                "No raids created."
-            );
-            return;
-        }
-
-        var raidList = string.Join(
-            "\n",
-            raids.Select(r => $"- {r.Date}: {r.Name}")
-        );
-
+    if (!raids.Any())
+    {
         await message.Channel.SendMessageAsync(
-            $"Current Raids:\n{raidList}"
+            "No raids created."
         );
-
         return;
     }
 
-    // Signup
-    if (command.StartsWith("!raid signup"))
+    var raidList = string.Join(
+        "\n",
+        raids.Select(r => $"- {r.Date}: {r.Name}")
+    );
+
+    await message.Channel.SendMessageAsync(
+        $"Current Raids:\n{raidList}"
+    );
+    }
+    
+    async Task SignUpRaid(SocketMessage message)
     {
-        var parts = message.Content.Split(' ');
+    var parts = message.Content.Split(' ');
 
-        if (parts.Length < 4)
-        {
-            await message.Channel.SendMessageAsync(
-                "Usage: !raid signup <raid> <Tank|Healer|DPS>"
-            );
-            return;
-        }
-
-        var existingSignup = signups.FirstOrDefault(
-            s =>
-                s.RaidName.Equals(parts[2], StringComparison.OrdinalIgnoreCase)
-                && s.PlayerName == message.Author.Username
-        );
-
-        if (existingSignup != null)
-        {
-            await message.Channel.SendMessageAsync(
-                "You are already signed up for this raid."
-            );
-            return;
-        }
-
-        var signup = new RaidSignup
-        {
-            RaidName = parts[2],
-            PlayerName = message.Author.Username,
-            Role = parts[3]
-        };
-
-        signups.Add(signup);
-        SaveSignups();
-
+    if (parts.Length < 4)
+    {
         await message.Channel.SendMessageAsync(
-            $"✅ {message.Author.Username} signed up for {signup.RaidName} as {signup.Role}"
+            "Usage: !raid signup <raid> <Tank|Healer|DPS>"
         );
-
         return;
     }
 
-    // Remove Signup
-    if (command.StartsWith("!raid remove"))
+    var existingSignup = signups.FirstOrDefault(
+        s =>
+            s.RaidName.Equals(parts[2], StringComparison.OrdinalIgnoreCase)
+            && s.PlayerName == message.Author.Username
+    );
+
+    if (existingSignup != null)
+    {
+        await message.Channel.SendMessageAsync(
+            "You are already signed up for this raid."
+        );
+        return;
+    }
+
+    var signup = new RaidSignup
+    {
+        RaidName = parts[2],
+        PlayerName = message.Author.Username,
+        Role = parts[3]
+    };
+
+    signups.Add(signup);
+
+    SaveSignups();
+
+    await message.Channel.SendMessageAsync(
+        $"✅ {message.Author.Username} signed up for {signup.RaidName} as {signup.Role}"
+    );
+    }
+    
+
+    
+    async Task RemoveSignup(SocketMessage message)
     {
         var parts = message.Content.Split(' ');
 
@@ -238,9 +274,8 @@ async Task MessageReceived(SocketMessage message)
 
         return;
     }
-
-    // Roster
-    if (command.StartsWith("!raid roster"))
+    
+    async Task Roster(SocketMessage message)
     {
         var parts = message.Content.Split(' ');
 

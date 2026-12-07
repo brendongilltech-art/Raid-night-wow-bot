@@ -18,5 +18,15 @@
     "Name": "Heroic",
     "Date": "Saturday",
     "CreatedBy": "gillsner"
+  },
+  {
+    "Name": "saturday",
+    "Date": "",
+    "CreatedBy": "gillsner"
+  },
+  {
+    "Name": "TestRaid123",
+    "Date": "Monday",
+    "CreatedBy": "gillsner"
   }
 ]
