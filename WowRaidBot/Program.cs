@@ -132,9 +132,10 @@ async Task MessageReceived(SocketMessage message)
 
         raids.Add(raid);
         SaveRaids();
-
+        
         await message.Channel.SendMessageAsync(
             $"✅ Raid Created\n\nName: {raid.Name}\nDate: {raid.Date}\nCreated By: {raid.CreatedBy}"
+
         );
 
         return;
