@@ -98,6 +98,20 @@ async Task MessageReceived(SocketMessage message)
         return;
     }
 
+    //Raid Info
+    if (command.StartsWith("!raid info"))
+    {
+        await RaidInfo(message);
+        return;
+    }  
+
+    //Raid Composition
+    if (command.StartsWith("!raid comp"))
+    {
+        await RaidComp (message);
+        return;
+    }
+
     async Task CreateRaid(SocketMessage message)
     {
         var parts = message.Content.Split(' ');
@@ -370,3 +384,93 @@ async Task MessageReceived(SocketMessage message)
 
         File.WriteAllText(SignupFile, json);
         }
+    async Task RaidInfo(SocketMessage message)
+{
+    var parts = message.Content.Split(' ');
+
+    if (parts.Length < 3)
+    {
+        await message.Channel.SendMessageAsync(
+            "Usage: !raid info <raid>"
+        );
+        return;
+    }
+
+    var raidName = parts[2];
+
+    var raid = raids.FirstOrDefault(
+        r => r.Name.Equals(
+            raidName,
+            StringComparison.OrdinalIgnoreCase));
+
+    if (raid == null)
+    {
+        await message.Channel.SendMessageAsync(
+            "Raid not found."
+        );
+        return;
+    }
+
+    var roster = signups
+        .Where(s => s.RaidName.Equals(
+            raidName,
+            StringComparison.OrdinalIgnoreCase))
+        .ToList();
+
+    var tanks = roster.Count(
+        r => r.Role.Equals("Tank", StringComparison.OrdinalIgnoreCase));
+
+    var healers = roster.Count(
+        r => r.Role.Equals("Healer", StringComparison.OrdinalIgnoreCase));
+
+    var dps = roster.Count(
+        r => r.Role.Equals("DPS", StringComparison.OrdinalIgnoreCase));
+
+    await message.Channel.SendMessageAsync(
+        $"Raid: {raid.Name}\n" +
+        $"Date: {raid.Date}\n" +
+        $"Created By: {raid.CreatedBy}\n\n" +
+        $"Tanks: {tanks}\n" +
+        $"Healers: {healers}\n" +
+        $"DPS: {dps}\n" +
+        $"Total Players: {roster.Count}"
+    );
+}
+async Task RaidComp(SocketMessage message)
+{
+    var parts = message.Content.Split(' ');
+
+    if (parts.Length < 3)
+    {
+        await message.Channel.SendMessageAsync(
+            "Usage: !raid comp <raid>"
+        );
+        return;
+    }
+
+    var raidName = parts[2];
+
+    var roster = signups
+        .Where(s =>
+            s.RaidName.Equals(
+                raidName,
+                StringComparison.OrdinalIgnoreCase))
+        .ToList();
+
+    var tanks = roster.Count(
+        r => r.Role.Equals("Tank", StringComparison.OrdinalIgnoreCase));
+
+    var healers = roster.Count(
+        r => r.Role.Equals("Healer", StringComparison.OrdinalIgnoreCase));
+
+    var dps = roster.Count(
+        r => r.Role.Equals("DPS", StringComparison.OrdinalIgnoreCase));
+
+    await message.Channel.SendMessageAsync(
+        $"Raid Composition: {raidName}\n\n" +
+        $"Tanks: {tanks} / 2 {(tanks >= 2 ? "✅" : "⚠️")}\n" +
+        $"Healers: {healers} / 5 {(healers >= 5 ? "✅" : "⚠️")}\n" +
+        $"DPS: {dps} / 18 {(dps >= 18 ? "✅" : "⚠️")}\n\n" +
+        $"Total: {roster.Count} / 25"
+    );
+}
