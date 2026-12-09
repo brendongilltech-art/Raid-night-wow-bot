@@ -16,9 +16,11 @@ var client = new DiscordSocketClient(config);
 
 var raids = LoadRaids();
 var signups = LoadSignups();
+var registrations = LoadRegistrations();
 
 const string RaidFile = "raids.json";
 const string SignupFile = "signups.json";
+const string RegistrationFile = "registrations.json";
 
 
 client.Log += Log;
@@ -110,6 +112,20 @@ async Task MessageReceived(SocketMessage message)
     {
         await RaidComp (message);
         return;
+    }
+
+    // Register Character
+    if (command.StartsWith("!register"))
+    {
+    await RegisterCharacter(message);
+    return;
+    }
+
+    // My Character
+    if (command == "!mychar")
+    {
+    await MyCharacter(message);
+    return;
     }
 
     async Task CreateRaid(SocketMessage message)
@@ -338,6 +354,58 @@ async Task MessageReceived(SocketMessage message)
 
         return;
     }
+    async Task RegisterCharacter(SocketMessage message)
+{
+    var parts = message.Content.Split(' ');
+
+    if (parts.Length < 2)
+    {
+        await message.Channel.SendMessageAsync(
+            "Usage: !register <character>"
+        );
+        return;
+    }
+
+    var existing = registrations.FirstOrDefault(
+        r => r.DiscordUserId == message.Author.Id);
+
+    if (existing != null)
+    {
+        existing.CharacterName = parts[1];
+    }
+    else
+    {
+        registrations.Add(
+            new CharacterRegistration
+            {
+                DiscordUserId = message.Author.Id,
+                CharacterName = parts[1]
+            });
+    }
+
+    SaveRegistrations();
+
+    await message.Channel.SendMessageAsync(
+        $"✅ Registered character: {parts[1]}"
+    );
+}
+async Task MyCharacter(SocketMessage message)
+{
+    var registration = registrations.FirstOrDefault(
+        r => r.DiscordUserId == message.Author.Id);
+
+    if (registration == null)
+    {
+        await message.Channel.SendMessageAsync(
+            "No character registered."
+        );
+        return;
+    }
+
+    await message.Channel.SendMessageAsync(
+        $"Registered Character: {registration.CharacterName}"
+    );
+}
 }
     List<Raid> LoadRaids()
         {
@@ -474,3 +542,26 @@ async Task RaidComp(SocketMessage message)
         $"Total: {roster.Count} / 25"
     );
 }
+    
+    List<CharacterRegistration> LoadRegistrations()
+    {
+    if (!File.Exists(RegistrationFile))
+        return new List<CharacterRegistration>();
+
+    var json = File.ReadAllText(RegistrationFile);
+
+    return JsonSerializer.Deserialize<List<CharacterRegistration>>(json)
+        ?? new List<CharacterRegistration>();
+    }
+
+    void SaveRegistrations()
+    {
+    var json = JsonSerializer.Serialize(
+        registrations,
+        new JsonSerializerOptions
+        {
+            WriteIndented = true
+        });
+ 
+    File.WriteAllText(RegistrationFile, json);
+    }
