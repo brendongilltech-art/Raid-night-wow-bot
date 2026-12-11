@@ -184,11 +184,11 @@ async Task MessageReceived(SocketMessage message)
     }
 
      var raidName = parts[2];
-
+    
     raids.RemoveAll(
         r => r.Name.Equals(
-            raidName,
-            StringComparison.OrdinalIgnoreCase));
+        raidName,
+        StringComparison.OrdinalIgnoreCase));
 
     SaveRaids();
 
@@ -236,10 +236,21 @@ async Task MessageReceived(SocketMessage message)
         return;
     }
 
+    var registration = registrations.FirstOrDefault(
+        r => r.DiscordUserId == message.Author.Id);
+
+    if (registration == null)
+    {
+        await message.Channel.SendMessageAsync(
+            "No Character Registered."
+    );
+        return;
+    }
+
     var existingSignup = signups.FirstOrDefault(
         s =>
             s.RaidName.Equals(parts[2], StringComparison.OrdinalIgnoreCase)
-            && s.PlayerName == message.Author.Username
+            && s.PlayerName == registration.CharacterName
     );
 
     if (existingSignup != null)
@@ -252,9 +263,9 @@ async Task MessageReceived(SocketMessage message)
 
     var signup = new RaidSignup
     {
-        RaidName = parts[2],
-        PlayerName = message.Author.Username,
-        Role = parts[3]
+    RaidName = parts[2],
+    PlayerName = registration.CharacterName,
+    Role = parts[3]
     };
 
     signups.Add(signup);
@@ -281,11 +292,22 @@ async Task MessageReceived(SocketMessage message)
         }
 
         var raidName = parts[2];
+        var registration = registrations.FirstOrDefault(
+        r => r.DiscordUserId == message.Author.Id);
+
+        if (registration == null)
+    {
+        await message.Channel.SendMessageAsync(
+            "No character registered."
+        );
+        return;
+    }
+
 
         var signupToRemove = signups.FirstOrDefault(
             s =>
                 s.RaidName.Equals(raidName, StringComparison.OrdinalIgnoreCase)
-                && s.PlayerName == message.Author.Username
+                && s.PlayerName == registration.CharacterName
         );
 
         if (signupToRemove == null)
