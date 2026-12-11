@@ -128,6 +128,13 @@ async Task MessageReceived(SocketMessage message)
     return;
     }
 
+    // Who Am I
+    if (command == "!whoami")
+    {
+    await WhoAmI(message);
+    return;
+    }    
+
     async Task CreateRaid(SocketMessage message)
     {
         var parts = message.Content.Split(' ');
@@ -586,4 +593,23 @@ async Task RaidComp(SocketMessage message)
         });
  
     File.WriteAllText(RegistrationFile, json);
+    }
+    async Task WhoAmI(SocketMessage message)
+    {
+    var registration = registrations.FirstOrDefault(
+        r => r.DiscordUserId == message.Author.Id);
+
+    if (registration == null)
+    {
+        await message.Channel.SendMessageAsync(
+            "No character registered."
+        );
+        return;
+    }
+
+    await message.Channel.SendMessageAsync(
+        $"Discord User: {message.Author.Username}\n" +
+        $"Character: {registration.CharacterName}\n" +
+        $"Discord ID: {message.Author.Id}"
+    );
     }
