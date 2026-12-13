@@ -135,6 +135,14 @@ async Task MessageReceived(SocketMessage message)
     return;
     }    
 
+    // Unregister
+    if (command == "!unregister")
+    {
+    await Unregister(message);
+    return;
+    }
+
+
     async Task CreateRaid(SocketMessage message)
     {
         var parts = message.Content.Split(' ');
@@ -570,7 +578,7 @@ async Task RaidComp(SocketMessage message)
         $"DPS: {dps} / 18 {(dps >= 18 ? "✅" : "⚠️")}\n\n" +
         $"Total: {roster.Count} / 25"
     );
-}
+    }
     
     List<CharacterRegistration> LoadRegistrations()
     {
@@ -611,5 +619,27 @@ async Task RaidComp(SocketMessage message)
         $"Discord User: {message.Author.Username}\n" +
         $"Character: {registration.CharacterName}\n" +
         $"Discord ID: {message.Author.Id}"
+    );
+    }
+    
+    async Task Unregister(SocketMessage message)
+    {
+    var registration = registrations.FirstOrDefault(
+        r => r.DiscordUserId == message.Author.Id);
+
+    if (registration == null)
+    {
+        await message.Channel.SendMessageAsync(
+            "No character registered."
+        );
+        return;
+    }
+
+    registrations.Remove(registration);
+
+    SaveRegistrations();
+
+    await message.Channel.SendMessageAsync(
+        $"✅ Character {registration.CharacterName} unregistered."
     );
     }
