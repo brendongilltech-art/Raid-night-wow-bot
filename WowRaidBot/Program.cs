@@ -12,37 +12,38 @@ var config = new DiscordSocketConfig
         GatewayIntents.MessageContent
 };
 
-var client = new DiscordSocketClient(config);
+    var client = new DiscordSocketClient(config);
 
-var raids = LoadRaids();
-var signups = LoadSignups();
-var registrations = LoadRegistrations();
+    var raids = LoadRaids();
+    var signups = LoadSignups();
+    var registrations = LoadRegistrations();
 
-const string RaidFile = "raids.json";
-const string SignupFile = "signups.json";
-const string RegistrationFile = "registrations.json";
+    const string RaidFile = "raids.json";
+    const string SignupFile = "signups.json";
+    const string RegistrationFile = "registrations.json";
 
 
-client.Log += Log;
-client.MessageReceived += MessageReceived;
+    client.Log += Log;
+    client.MessageReceived += MessageReceived;
 
-var token = Environment.GetEnvironmentVariable("DISCORD_TOKEN");
+    var token = Environment.GetEnvironmentVariable("DISCORD_TOKEN");
 
-await client.LoginAsync(TokenType.Bot, token);
-await client.StartAsync();
+    await client.LoginAsync(TokenType.Bot, token);
+    await client.StartAsync();
 
-Console.WriteLine("Bot is running...");
+    Console.WriteLine("Bot is running...");
 
-await Task.Delay(-1);
+    await Task.Delay(-1);
 
-Task Log(LogMessage msg)
-{
-    Console.WriteLine(msg.ToString());
-    return Task.CompletedTask;
-}
+        Task Log(LogMessage msg)
+        {
+        Console.WriteLine(msg.ToString());
+        return Task.CompletedTask;
+        }
 
-async Task MessageReceived(SocketMessage message)
-{
+
+        async Task MessageReceived(SocketMessage message)
+    {
     Console.WriteLine("=== MESSAGE RECEIVED ===");
     Console.WriteLine($"Author: {message.Author.Username}");
     Console.WriteLine($"Content: '{message.Content}'");
@@ -57,9 +58,9 @@ async Task MessageReceived(SocketMessage message)
         await message.Channel.SendMessageAsync("Pong!");
         return;
     }
-
+    
     // Create Raid
-    if (command.StartsWith("!raid create"))
+        if (command.StartsWith("!raid create"))
 
     {
         await CreateRaid(message);
@@ -141,7 +142,8 @@ async Task MessageReceived(SocketMessage message)
     await Unregister(message);
     return;
     }
-
+    
+    }
 
     async Task CreateRaid(SocketMessage message)
     {
@@ -292,8 +294,6 @@ async Task MessageReceived(SocketMessage message)
     );
     }
     
-
-    
     async Task RemoveSignup(SocketMessage message)
     {
         var parts = message.Content.Split(' ');
@@ -317,7 +317,6 @@ async Task MessageReceived(SocketMessage message)
         );
         return;
     }
-
 
         var signupToRemove = signups.FirstOrDefault(
             s =>
@@ -391,106 +390,9 @@ async Task MessageReceived(SocketMessage message)
 
         return;
     }
-    async Task RegisterCharacter(SocketMessage message)
-{
-    var parts = message.Content.Split(' ');
 
-    if (parts.Length < 2)
-    {
-        await message.Channel.SendMessageAsync(
-            "Usage: !register <character>"
-        );
-        return;
-    }
-
-    var existing = registrations.FirstOrDefault(
-        r => r.DiscordUserId == message.Author.Id);
-
-    if (existing != null)
-    {
-        existing.CharacterName = parts[1];
-    }
-    else
-    {
-        registrations.Add(
-            new CharacterRegistration
-            {
-                DiscordUserId = message.Author.Id,
-                CharacterName = parts[1]
-            });
-    }
-
-    SaveRegistrations();
-
-    await message.Channel.SendMessageAsync(
-        $"✅ Registered character: {parts[1]}"
-    );
-}
-async Task MyCharacter(SocketMessage message)
-{
-    var registration = registrations.FirstOrDefault(
-        r => r.DiscordUserId == message.Author.Id);
-
-    if (registration == null)
-    {
-        await message.Channel.SendMessageAsync(
-            "No character registered."
-        );
-        return;
-    }
-
-    await message.Channel.SendMessageAsync(
-        $"Registered Character: {registration.CharacterName}"
-    );
-}
-}
-    List<Raid> LoadRaids()
-        {
-        if (!File.Exists(RaidFile))
-            return new List<Raid>();
-
-        var json = File.ReadAllText(RaidFile);
-
-        return JsonSerializer.Deserialize<List<Raid>>(json)
-            ?? new List<Raid>();
-        }
-
-    List<RaidSignup> LoadSignups()
-        {
-        if (!File.Exists(SignupFile))
-            return new List<RaidSignup>();
-
-        var json = File.ReadAllText(SignupFile);
-
-        return JsonSerializer.Deserialize<List<RaidSignup>>(json)
-            ?? new List<RaidSignup>();
-        }
-
-    void SaveRaids()
-        {
-        var json = JsonSerializer.Serialize(
-            raids,
-            new JsonSerializerOptions
-            {
-                WriteIndented = true
-            });
-
-        File.WriteAllText(RaidFile, json);
-        }
-
-    void SaveSignups()
-        {
-        var json = JsonSerializer.Serialize(
-            signups,
-            new JsonSerializerOptions
-            {
-                WriteIndented = true
-            });
-
-        File.WriteAllText(SignupFile, json);
-        }
     async Task RaidInfo(SocketMessage message)
-{
+    {
     var parts = message.Content.Split(' ');
 
     if (parts.Length < 3)
@@ -540,9 +442,10 @@ async Task MyCharacter(SocketMessage message)
         $"DPS: {dps}\n" +
         $"Total Players: {roster.Count}"
     );
-}
-async Task RaidComp(SocketMessage message)
-{
+    }
+
+    async Task RaidComp(SocketMessage message)
+    {
     var parts = message.Content.Split(' ');
 
     if (parts.Length < 3)
@@ -579,7 +482,7 @@ async Task RaidComp(SocketMessage message)
         $"Total: {roster.Count} / 25"
     );
     }
-    
+        
     List<CharacterRegistration> LoadRegistrations()
     {
     if (!File.Exists(RegistrationFile))
@@ -601,8 +504,64 @@ async Task RaidComp(SocketMessage message)
         });
  
     File.WriteAllText(RegistrationFile, json);
+    }   
+
+
+    async Task RegisterCharacter(SocketMessage message)
+    {
+    var parts = message.Content.Split(' ');
+
+    if (parts.Length < 2)
+    {
+        await message.Channel.SendMessageAsync(
+            "Usage: !register <character>"
+        );
+        return;
     }
-    async Task WhoAmI(SocketMessage message)
+
+    var existing = registrations.FirstOrDefault(
+        r => r.DiscordUserId == message.Author.Id);
+
+    if (existing != null)
+    {
+        existing.CharacterName = parts[1];
+    }
+    else
+    {
+        registrations.Add(
+            new CharacterRegistration
+            {
+                DiscordUserId = message.Author.Id,
+                CharacterName = parts[1]
+            });
+    }
+
+    SaveRegistrations();
+
+    await message.Channel.SendMessageAsync(
+        $"✅ Registered character: {parts[1]}"
+    );
+    }
+    
+    async Task MyCharacter(SocketMessage message)
+    {
+    var registration = registrations.FirstOrDefault(
+        r => r.DiscordUserId == message.Author.Id);
+
+    if (registration == null)
+    {
+        await message.Channel.SendMessageAsync(
+            "No character registered."
+        );
+        return;
+    }
+
+    await message.Channel.SendMessageAsync(
+        $"Registered Character: {registration.CharacterName}"
+    );
+    }
+
+     async Task WhoAmI(SocketMessage message)
     {
     var registration = registrations.FirstOrDefault(
         r => r.DiscordUserId == message.Author.Id);
@@ -643,3 +602,49 @@ async Task RaidComp(SocketMessage message)
         $"✅ Character {registration.CharacterName} unregistered."
     );
     }
+
+    List<Raid> LoadRaids()
+        {
+        if (!File.Exists(RaidFile))
+            return new List<Raid>();
+
+        var json = File.ReadAllText(RaidFile);
+
+        return JsonSerializer.Deserialize<List<Raid>>(json)
+            ?? new List<Raid>();
+        }
+
+    List<RaidSignup> LoadSignups()
+        {
+        if (!File.Exists(SignupFile))
+            return new List<RaidSignup>();
+
+        var json = File.ReadAllText(SignupFile);
+
+        return JsonSerializer.Deserialize<List<RaidSignup>>(json)
+            ?? new List<RaidSignup>();
+        }
+
+    void SaveRaids()
+        {
+        var json = JsonSerializer.Serialize(
+            raids,
+            new JsonSerializerOptions
+            {
+                WriteIndented = true
+            });
+
+        File.WriteAllText(RaidFile, json);
+        }
+
+    void SaveSignups()
+        {
+        var json = JsonSerializer.Serialize(
+            signups,
+            new JsonSerializerOptions
+            {
+                WriteIndented = true
+            });
+
+        File.WriteAllText(SignupFile, json);
+        }

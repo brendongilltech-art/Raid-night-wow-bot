@@ -3,5 +3,10 @@
     "RaidName": "Heroic",
     "PlayerName": "Rush",
     "Role": "healer"
+  },
+  {
+    "RaidName": "heroic",
+    "PlayerName": "RushingBack",
+    "Role": "DPS"
   }
 ]
