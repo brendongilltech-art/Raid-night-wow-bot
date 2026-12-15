@@ -267,7 +267,7 @@ var config = new DiscordSocketConfig
     var existingSignup = signups.FirstOrDefault(
         s =>
             s.RaidName.Equals(parts[2], StringComparison.OrdinalIgnoreCase)
-            && s.PlayerName == registration.CharacterName
+            && s.DiscordUserId == message.Author.Id
     );
 
     if (existingSignup != null)
@@ -282,7 +282,8 @@ var config = new DiscordSocketConfig
     {
     RaidName = parts[2],
     PlayerName = registration.CharacterName,
-    Role = parts[3]
+    Role = parts[3],
+    DiscordUserId = message.Author.Id
     };
 
     signups.Add(signup);
@@ -321,7 +322,7 @@ var config = new DiscordSocketConfig
         var signupToRemove = signups.FirstOrDefault(
             s =>
                 s.RaidName.Equals(raidName, StringComparison.OrdinalIgnoreCase)
-                && s.PlayerName == registration.CharacterName
+                && s.DiscordUserId== message.Author.Id
         );
 
         if (signupToRemove == null)
