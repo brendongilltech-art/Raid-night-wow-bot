@@ -143,8 +143,14 @@ var config = new DiscordSocketConfig
     return;
     }
     
+    //Characters
+    if (command == "!characters")
+    {
+        await Characters(message);
+        return;
+        
     }
-
+    }
     async Task CreateRaid(SocketMessage message)
     {
         var parts = message.Content.Split(' ');
@@ -649,3 +655,21 @@ var config = new DiscordSocketConfig
 
         File.WriteAllText(SignupFile, json);
         }
+
+    async Task Characters(SocketMessage message)
+    {
+    var registration = registrations.FirstOrDefault(
+        r => r.DiscordUserId == message.Author.Id);
+
+    if (registration == null)
+    {
+        await message.Channel.SendMessageAsync(
+            "No characters registered."
+        );
+        return;
+    }
+
+    await message.Channel.SendMessageAsync(
+        $"Your Characters:\n- {registration.CharacterName}"
+    );
+    }
