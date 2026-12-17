@@ -526,21 +526,46 @@ var config = new DiscordSocketConfig
         return;
     }
 
+   // Find the Discord user's existing registration
     var existing = registrations.FirstOrDefault(
-        r => r.DiscordUserId == message.Author.Id);
+    r => r.DiscordUserId == message.Author.Id);
+
+    var characterName = parts[1];
 
     if (existing != null)
     {
-        existing.CharacterName = parts[1];
+    // Preserve the original registered character
+    if (!string.IsNullOrWhiteSpace(existing.CharacterName) &&
+        !existing.Characters.Contains(
+            existing.CharacterName,
+            StringComparer.OrdinalIgnoreCase))
+    {
+        existing.Characters.Add(existing.CharacterName);
+    }
+
+    // Prevent registering the same character twice
+    if (existing.Characters.Contains(
+        characterName,
+        StringComparer.OrdinalIgnoreCase))
+    {
+        await message.Channel.SendMessageAsync(
+            "This character is already registered."
+        );
+        return;
+    }
+
+    // Add the new character
+    existing.Characters.Add(characterName);
     }
     else
     {
-        registrations.Add(
-            new CharacterRegistration
-            {
-                DiscordUserId = message.Author.Id,
-                CharacterName = parts[1]
-            });
+    // Create a registration for a new Discord user
+    registrations.Add(new CharacterRegistration
+    {
+        DiscordUserId = message.Author.Id,
+        CharacterName = characterName,
+        Characters = new List<string> { characterName }
+    });
     }
 
     SaveRegistrations();
@@ -656,8 +681,10 @@ var config = new DiscordSocketConfig
         File.WriteAllText(SignupFile, json);
         }
 
-    async Task Characters(SocketMessage message)
-    {
+    // Display all characters registered to a Discord user
+async Task Characters(SocketMessage message)
+{
+    // Find the user's registration
     var registration = registrations.FirstOrDefault(
         r => r.DiscordUserId == message.Author.Id);
 
@@ -669,7 +696,33 @@ var config = new DiscordSocketConfig
         return;
     }
 
+    // Get all registered characters
+    var characters = registration.Characters.ToList();
+
+    // Include the original character from older registrations
+    if (!string.IsNullOrWhiteSpace(registration.CharacterName) &&
+        !characters.Contains(
+            registration.CharacterName,
+            StringComparer.OrdinalIgnoreCase))
+    {
+        characters.Insert(0, registration.CharacterName);
+    }
+
+    if (characters.Count == 0)
+    {
+        await message.Channel.SendMessageAsync(
+            "No characters registered."
+        );
+        return;
+    }
+
+    // Format the names for Discord
+    var characterList = string.Join(
+        "\n",
+        characters.Select(c => $"- {c}")
+    );
+
     await message.Channel.SendMessageAsync(
-        $"Your Characters:\n- {registration.CharacterName}"
+        $"Your Characters:\n{characterList}"
     );
     }
