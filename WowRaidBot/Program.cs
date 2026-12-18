@@ -150,6 +150,14 @@ var config = new DiscordSocketConfig
         return;
         
     }
+    // Change raid character or role
+    if (command.StartsWith("!raid change"))
+    {
+    await ChangeRaid(message);
+    return;
+    }
+
+
     }
     async Task CreateRaid(SocketMessage message)
     {
@@ -307,6 +315,106 @@ var config = new DiscordSocketConfig
         $"✅ {message.Author.Username} signed up for {signup.RaidName} as {signup.Role}"
     );
     }
+
+    // Change the character or role for an existing raid signup
+    async Task ChangeRaid(SocketMessage message)
+    {
+    var parts = message.Content.Split(
+        ' ', StringSplitOptions.RemoveEmptyEntries);
+
+    // Check the command has all required information
+    if (parts.Length != 5)
+    {
+        await message.Channel.SendMessageAsync(
+            "Usage: !raid change <raid> <character> <Tank|Healer|DPS>"
+        );
+        return;
+    }
+
+    var raidName = parts[2];
+    var characterName = parts[3];
+    var role = parts[4];
+
+    // Check the role is valid
+    if (!new[] { "Tank", "Healer", "DPS" }
+        .Contains(role, StringComparer.OrdinalIgnoreCase))
+    {
+        await message.Channel.SendMessageAsync(
+            "Please choose Tank, Healer or DPS."
+        );
+        return;
+    }
+
+    // Find the user's registered characters
+    var registration = registrations.FirstOrDefault(
+        r => r.DiscordUserId == message.Author.Id);
+
+    if (registration == null)
+    {
+        await message.Channel.SendMessageAsync(
+            "No characters registered."
+        );
+        return;
+    }
+
+    // Include characters from older registrations
+    var characters = registration.Characters.ToList();
+
+    if (!string.IsNullOrWhiteSpace(registration.CharacterName) &&
+        !characters.Contains(
+            registration.CharacterName,
+            StringComparer.OrdinalIgnoreCase))
+    {
+        characters.Add(registration.CharacterName);
+    }
+
+    // Make sure the selected character belongs to this user
+    var selectedCharacter = characters.FirstOrDefault(
+        c => c.Equals(
+            characterName,
+            StringComparison.OrdinalIgnoreCase));
+
+    if (selectedCharacter == null)
+    {
+        await message.Channel.SendMessageAsync(
+            "That character is not registered to your Discord account."
+        );
+        return;
+    }
+
+    // Find this user's existing signup using their Discord ID
+    var signup = signups.FirstOrDefault(
+        s =>
+            s.RaidName.Equals(
+                raidName,
+                StringComparison.OrdinalIgnoreCase)
+            && s.DiscordUserId == message.Author.Id);
+
+    if (signup == null)
+    {
+        await message.Channel.SendMessageAsync(
+            "You are not signed up for this raid."
+        );
+        return;
+    }
+
+    // Remember the old details
+    var oldCharacter = signup.PlayerName;
+    var oldRole = signup.Role;
+
+    // Update the existing signup
+    signup.PlayerName = selectedCharacter;
+    signup.Role = role;
+
+    // Save the changes to JSON
+    SaveSignups();
+
+    await message.Channel.SendMessageAsync(
+        $"✅ Raid signup updated!\n" +
+        $"Old: {oldCharacter} - {oldRole}\n" +
+        $"New: {signup.PlayerName} - {signup.Role}"
+    );
+    }    
     
     async Task RemoveSignup(SocketMessage message)
     {
