@@ -249,15 +249,22 @@ var config = new DiscordSocketConfig
     
     async Task SignUpRaid(SocketMessage message)
     {
-    var parts = message.Content.Split(' ');
+    var parts = message.Content.Split(
+        ' ', StringSplitOptions.RemoveEmptyEntries);
 
-    if (parts.Length < 4)
+    // Check that the correct number of arguments was entered
+    if (parts.Length != 5)
     {
         await message.Channel.SendMessageAsync(
-            "Usage: !raid signup <raid> <Tank|Healer|DPS>"
+            "Usage: !raid signup <raid> <character> <Tank|Healer|DPS>"
         );
         return;
     }
+
+    // Extract the raid, character and role
+    var raidName = parts[2];
+    var characterName = parts[3];
+    var role = parts[4];
 
     var registration = registrations.FirstOrDefault(
         r => r.DiscordUserId == message.Author.Id);
@@ -286,9 +293,9 @@ var config = new DiscordSocketConfig
 
     var signup = new RaidSignup
     {
-    RaidName = parts[2],
-    PlayerName = registration.CharacterName,
-    Role = parts[3],
+    RaidName = raidName,
+    PlayerName = characterName,
+    Role = role,
     DiscordUserId = message.Author.Id
     };
 
