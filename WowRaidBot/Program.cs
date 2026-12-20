@@ -78,6 +78,25 @@ var config = new DiscordSocketConfig
     return;
     }
 
+    // Display raid signup buttons
+    if (command == "!raid buttons")
+    {
+    var buttons = new ComponentBuilder()
+        .WithButton("Tank", "raid-tank", ButtonStyle.Primary)
+        .WithButton("Healer", "raid-healer", ButtonStyle.Success)
+        .WithButton("DPS", "raid-dps", ButtonStyle.Primary)
+        .WithButton("Leave Raid", "raid-leave", ButtonStyle.Danger)
+        .Build();
+
+    await message.Channel.SendMessageAsync(
+        "⚔️ Heroic Raid - Choose your role!",
+        components: buttons
+    );
+
+    return;
+    }
+
+
     // Create Raid
         if (command.StartsWith("!raid create"))
 
@@ -860,13 +879,39 @@ var config = new DiscordSocketConfig
         $"Your Characters:\n{characterList}"
     );
     }
-      // Handles clicks on Discord buttons
+    // Handle Discord button clicks
     async Task ButtonClicked(SocketMessageComponent component)
     {
-    if (component.Data.CustomId == "test-button")
+    switch (component.Data.CustomId)
     {
-        await component.RespondAsync(
-            "✅ Your button click worked!"
-        );
+        case "test-button":
+            await component.RespondAsync(
+                "✅ Your button click worked!",
+                ephemeral: true);
+            break;
+
+        case "raid-tank":
+            await component.RespondAsync(
+                "🛡️ You selected Tank!",
+                ephemeral: true);
+            break;
+
+        case "raid-healer":
+            await component.RespondAsync(
+                "💚 You selected Healer!",
+                ephemeral: true);
+            break;
+
+        case "raid-dps":
+            await component.RespondAsync(
+                "⚔️ You selected DPS!",
+                ephemeral: true);
+            break;
+
+        case "raid-leave":
+            await component.RespondAsync(
+                "🚪 You selected Leave Raid!",
+                ephemeral: true);
+            break;
     }
     }
