@@ -25,6 +25,7 @@ var config = new DiscordSocketConfig
 
     client.Log += Log;
     client.MessageReceived += MessageReceived;
+    client.ButtonExecuted += ButtonClicked;
 
     var token = Environment.GetEnvironmentVariable("DISCORD_TOKEN");
 
@@ -58,7 +59,25 @@ var config = new DiscordSocketConfig
         await message.Channel.SendMessageAsync("Pong!");
         return;
     }
-    
+
+    // Test Discord button
+    if (command == "!testbutton")
+    {
+    var buttons = new ComponentBuilder()
+        .WithButton(
+            "Click Me!",
+            "test-button",
+            ButtonStyle.Primary)
+        .Build();
+
+    await message.Channel.SendMessageAsync(
+        "Let's test our first Discord button!",
+        components: buttons
+    );
+
+    return;
+    }
+
     // Create Raid
         if (command.StartsWith("!raid create"))
 
@@ -797,8 +816,8 @@ var config = new DiscordSocketConfig
         }
 
     // Display all characters registered to a Discord user
-async Task Characters(SocketMessage message)
-{
+    async Task Characters(SocketMessage message)
+    {
     // Find the user's registration
     var registration = registrations.FirstOrDefault(
         r => r.DiscordUserId == message.Author.Id);
@@ -840,4 +859,14 @@ async Task Characters(SocketMessage message)
     await message.Channel.SendMessageAsync(
         $"Your Characters:\n{characterList}"
     );
+    }
+      // Handles clicks on Discord buttons
+    async Task ButtonClicked(SocketMessageComponent component)
+    {
+    if (component.Data.CustomId == "test-button")
+    {
+        await component.RespondAsync(
+            "✅ Your button click worked!"
+        );
+    }
     }
