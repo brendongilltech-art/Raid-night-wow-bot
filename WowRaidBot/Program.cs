@@ -78,18 +78,45 @@ var config = new DiscordSocketConfig
     return;
     }
 
-    // Display raid signup buttons
-    if (command == "!raid buttons")
+    // Display buttons for a specific raid
+    if (command.StartsWith("!raid buttons"))
     {
+    var parts = message.Content.Split(
+        ' ', StringSplitOptions.RemoveEmptyEntries);
+
+    if (parts.Length != 3)
+    {
+        await message.Channel.SendMessageAsync(
+            "Usage: !raid buttons <raid>"
+        );
+        return;
+    }
+
+    var raidName = parts[2];
+
+    // Check the raid exists
+    var raid = raids.FirstOrDefault(
+        r => r.Name.Equals(
+            raidName,
+            StringComparison.OrdinalIgnoreCase));
+
+    if (raid == null)
+    {
+        await message.Channel.SendMessageAsync(
+            "Raid not found."
+        );
+        return;
+    }
+
     var buttons = new ComponentBuilder()
-        .WithButton("Tank", "raid-tank", ButtonStyle.Primary)
-        .WithButton("Healer", "raid-healer", ButtonStyle.Success)
-        .WithButton("DPS", "raid-dps", ButtonStyle.Primary)
-        .WithButton("Leave Raid", "raid-leave", ButtonStyle.Danger)
+        .WithButton("Tank", $"raid-tank:{raid.Name}", ButtonStyle.Primary)
+        .WithButton("Healer", $"raid-healer:{raid.Name}", ButtonStyle.Success)
+        .WithButton("DPS", $"raid-dps:{raid.Name}", ButtonStyle.Primary)
+        .WithButton("Leave Raid", $"raid-leave:{raid.Name}", ButtonStyle.Danger)
         .Build();
 
     await message.Channel.SendMessageAsync(
-        "⚔️ Heroic Raid - Choose your role!",
+        $"⚔️ {raid.Name} Raid - Choose your role!",
         components: buttons
     );
 
@@ -880,38 +907,59 @@ var config = new DiscordSocketConfig
     );
     }
     // Handle Discord button clicks
-    async Task ButtonClicked(SocketMessageComponent component)
-    {
-    switch (component.Data.CustomId)
-    {
-        case "test-button":
-            await component.RespondAsync(
-                "✅ Your button click worked!",
-                ephemeral: true);
-            break;
+async Task ButtonClicked(SocketMessageComponent component)
+{
+    var buttonId = component.Data.CustomId;
 
+    // Keep our original test button working
+    if (buttonId == "test-button")
+    {
+        await component.RespondAsync(
+            "✅ Your button click worked!",
+            ephemeral: true);
+        return;
+    }
+
+    // Split the button ID into action and raid name
+    var parts = buttonId.Split(':', 2);
+
+    if (parts.Length != 2)
+    {
+        await component.RespondAsync(
+            "Unknown button.",
+            ephemeral: true);
+        return;
+    }
+
+    var action = parts[0];
+    var raidName = parts[1];
+
+    string response;
+
+    switch (action)
+    {
         case "raid-tank":
-            await component.RespondAsync(
-                "🛡️ You selected Tank!",
-                ephemeral: true);
+            response = $"🛡️ You selected Tank for {raidName}!";
             break;
 
         case "raid-healer":
-            await component.RespondAsync(
-                "💚 You selected Healer!",
-                ephemeral: true);
+            response = $"💚 You selected Healer for {raidName}!";
             break;
 
         case "raid-dps":
-            await component.RespondAsync(
-                "⚔️ You selected DPS!",
-                ephemeral: true);
+            response = $"⚔️ You selected DPS for {raidName}!";
             break;
 
         case "raid-leave":
-            await component.RespondAsync(
-                "🚪 You selected Leave Raid!",
-                ephemeral: true);
+            response = $"🚪 You selected Leave Raid for {raidName}!";
+            break;
+
+        default:
+            response = "Unknown raid button.";
             break;
     }
-    }
+
+    await component.RespondAsync(
+        response,
+        ephemeral: true);
+}
