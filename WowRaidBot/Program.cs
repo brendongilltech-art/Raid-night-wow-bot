@@ -1,5 +1,6 @@
 ﻿using Discord;
 using Discord.WebSocket;
+using System.Collections.Generic;
 using WowRaidBot.Models;
 using System.Linq;
 using System.Text.Json;
@@ -26,6 +27,7 @@ var config = new DiscordSocketConfig
     client.Log += Log;
     client.MessageReceived += MessageReceived;
     client.ButtonExecuted += ButtonClicked;
+    client.SelectMenuExecuted += CharacterSelected;
 
     var token = Environment.GetEnvironmentVariable("DISCORD_TOKEN");
 
@@ -943,8 +945,61 @@ async Task ButtonClicked(SocketMessageComponent component)
             break;
 
         case "raid-healer":
-            response = $"💚 You selected Healer for {raidName}!";
-            break;
+
+    // Find the Discord user's registered characters
+    var registration = registrations.FirstOrDefault(
+        r => r.DiscordUserId == component.User.Id);
+
+    if (registration == null)
+    {
+        await component.RespondAsync(
+            "You have no registered characters. Use !register first.",
+            ephemeral: true);
+        return;
+    }
+
+    // Get the user's characters
+    var characters = registration.Characters.ToList();
+
+    // Include characters from older registrations
+    if (!string.IsNullOrWhiteSpace(registration.CharacterName) &&
+        !characters.Contains(
+            registration.CharacterName,
+            StringComparer.OrdinalIgnoreCase))
+    {
+        characters.Insert(0, registration.CharacterName);
+    }
+
+    if (characters.Count == 0)
+    {
+        await component.RespondAsync(
+            "You have no registered characters.",
+            ephemeral: true);
+        return;
+    }
+
+    // Create a dropdown containing registered characters
+    var menu = new SelectMenuBuilder()
+        .WithPlaceholder("Choose your healer character")
+        .WithCustomId($"character-select:{raidName}:Healer")
+        .WithMinValues(1)
+        .WithMaxValues(1);
+
+    foreach (var character in characters)
+     {
+        menu.AddOption(character, character);
+     }
+
+     var components = new ComponentBuilder()
+        .WithSelectMenu(menu)
+        .Build();
+
+        await component.RespondAsync(
+        $"💚 Choose your character for {raidName}:",
+        components: components,
+        ephemeral: true);
+
+        return;
 
         case "raid-dps":
             response = $"⚔️ You selected DPS for {raidName}!";
@@ -962,4 +1017,45 @@ async Task ButtonClicked(SocketMessageComponent component)
     await component.RespondAsync(
         response,
         ephemeral: true);
-}
+    }
+    // Handle character dropdown selections
+    async Task CharacterSelected(SocketMessageComponent component)
+    {
+    var customId = component.Data.CustomId;
+
+    // Only handle our character selection dropdowns
+    if (!customId.StartsWith("character-select:"))
+    {
+        await component.RespondAsync(
+            "Unknown character selection.",
+            ephemeral: true);
+        return;
+    }
+
+    var parts = customId.Split(':', 3);
+
+    if (parts.Length != 3)
+    {
+        await component.RespondAsync(
+            "Invalid character selection.",
+            ephemeral: true);
+        return;
+    }
+
+    var raidName = parts[1];
+    var role = parts[2];
+
+    var characterName = component.Data.Values.FirstOrDefault();
+
+    if (string.IsNullOrWhiteSpace(characterName))
+    {
+        await component.RespondAsync(
+            "No character selected.",
+            ephemeral: true);
+        return;
+    }
+
+    await component.RespondAsync(
+        $"✅ You selected {characterName} as {role} for {raidName}!",
+        ephemeral: true);
+    }
