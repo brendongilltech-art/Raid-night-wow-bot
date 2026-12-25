@@ -936,15 +936,68 @@ async Task ButtonClicked(SocketMessageComponent component)
     var action = parts[0];
     var raidName = parts[1];
 
-    string response;
+    string response = "unknown raid button";
 
     switch (action)
     {
-        case "raid-tank":
-            response = $"🛡️ You selected Tank for {raidName}!";
-            break;
+       case "raid-tank":
 
-        case "raid-healer":
+    // Find the Discord user's registered characters
+    var tankRegistration = registrations.FirstOrDefault(
+        r => r.DiscordUserId == component.User.Id);
+
+    if (tankRegistration == null)
+    {
+        await component.RespondAsync(
+            "You have no registered characters. Use !register first.",
+            ephemeral: true);
+        return;
+    }
+
+    // Get all registered characters
+    var tankCharacters = tankRegistration.Characters.ToList();
+
+    // Include characters from older registrations
+    if (!string.IsNullOrWhiteSpace(tankRegistration.CharacterName) &&
+        !tankCharacters.Contains(
+            tankRegistration.CharacterName,
+            StringComparer.OrdinalIgnoreCase))
+    {
+        tankCharacters.Insert(0, tankRegistration.CharacterName);
+    }
+
+    if (tankCharacters.Count == 0)
+    {
+        await component.RespondAsync(
+            "You have no registered characters.",
+            ephemeral: true);
+        return;
+    }
+
+    // Build Tank character dropdown
+    var tankMenu = new SelectMenuBuilder()
+        .WithPlaceholder("Choose your tank character")
+        .WithCustomId($"character-select:{raidName}:Tank")
+        .WithMinValues(1)
+        .WithMaxValues(1);
+
+    foreach (var character in tankCharacters)
+    {
+        tankMenu.AddOption(character, character);
+    }
+
+    var tankComponents = new ComponentBuilder()
+        .WithSelectMenu(tankMenu)
+        .Build();
+
+    await component.RespondAsync(
+        $"🛡️ Choose your Tank character for {raidName}:",
+        components: tankComponents,
+        ephemeral: true);
+
+    return;
+
+    case "raid-healer":
 
     // Find the Discord user's registered characters
     var registration = registrations.FirstOrDefault(
@@ -1002,16 +1055,90 @@ async Task ButtonClicked(SocketMessageComponent component)
         return;
 
         case "raid-dps":
-            response = $"⚔️ You selected DPS for {raidName}!";
-            break;
 
-        case "raid-leave":
-            response = $"🚪 You selected Leave Raid for {raidName}!";
-            break;
+    // Find the user's registered characters
+    var dpsRegistration = registrations.FirstOrDefault(
+        r => r.DiscordUserId == component.User.Id);
 
-        default:
-            response = "Unknown raid button.";
-            break;
+    if (dpsRegistration == null)
+    {
+        await component.RespondAsync(
+            "You have no registered characters. Use !register first.",
+            ephemeral: true);
+        return;
+    }
+
+    // Get registered characters
+    var dpsCharacters = dpsRegistration.Characters.ToList();
+
+    // Include characters from older registrations
+    if (!string.IsNullOrWhiteSpace(dpsRegistration.CharacterName) &&
+        !dpsCharacters.Contains(
+            dpsRegistration.CharacterName,
+            StringComparer.OrdinalIgnoreCase))
+    {
+        dpsCharacters.Insert(0, dpsRegistration.CharacterName);
+    }
+
+    if (dpsCharacters.Count == 0)
+    {
+        await component.RespondAsync(
+            "You have no registered characters.",
+            ephemeral: true);
+        return;
+    }
+
+    // Create DPS character dropdown
+    var dpsMenu = new SelectMenuBuilder()
+        .WithPlaceholder("Choose your DPS character")
+        .WithCustomId($"character-select:{raidName}:DPS")
+        .WithMinValues(1)
+        .WithMaxValues(1);
+
+    foreach (var character in dpsCharacters)
+    {
+        dpsMenu.AddOption(character, character);
+    }
+
+    var dpsComponents = new ComponentBuilder()
+        .WithSelectMenu(dpsMenu)
+        .Build();
+
+    await component.RespondAsync(
+        $"⚔️ Choose your DPS character for {raidName}:",
+        components: dpsComponents,
+        ephemeral: true);
+
+    return;
+
+     case "raid-leave":
+
+    // Find this user's signup for the selected raid
+    var signupToRemove = signups.FirstOrDefault(
+        s => s.RaidName.Equals(
+            raidName,
+            StringComparison.OrdinalIgnoreCase)
+            && s.DiscordUserId == component.User.Id);
+
+    if (signupToRemove == null)
+    {
+        await component.RespondAsync(
+            $"You are not signed up for {raidName}.",
+            ephemeral: true);
+        return;
+    }
+
+    // Remove the signup
+    signups.Remove(signupToRemove);
+
+    // Save the updated signup list
+    SaveSignups();
+
+    await component.RespondAsync(
+        $"🚪 You have left {raidName}.",
+        ephemeral: true);
+
+    return;
     }
 
     await component.RespondAsync(
