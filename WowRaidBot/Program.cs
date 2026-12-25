@@ -45,7 +45,7 @@ var config = new DiscordSocketConfig
         }
 
 
-        async Task MessageReceived(SocketMessage message)
+    async Task MessageReceived(SocketMessage message)
     {
     Console.WriteLine("=== MESSAGE RECEIVED ===");
     Console.WriteLine($"Author: {message.Author.Username}");
@@ -1018,12 +1018,11 @@ async Task ButtonClicked(SocketMessageComponent component)
         response,
         ephemeral: true);
     }
-    // Handle character dropdown selections
+    // Handle character selection and save raid signup
     async Task CharacterSelected(SocketMessageComponent component)
     {
     var customId = component.Data.CustomId;
 
-    // Only handle our character selection dropdowns
     if (!customId.StartsWith("character-select:"))
     {
         await component.RespondAsync(
@@ -1044,7 +1043,6 @@ async Task ButtonClicked(SocketMessageComponent component)
 
     var raidName = parts[1];
     var role = parts[2];
-
     var characterName = component.Data.Values.FirstOrDefault();
 
     if (string.IsNullOrWhiteSpace(characterName))
@@ -1055,7 +1053,85 @@ async Task ButtonClicked(SocketMessageComponent component)
         return;
     }
 
+    // Check the raid exists
+    var raid = raids.FirstOrDefault(
+        r => r.Name.Equals(
+            raidName,
+            StringComparison.OrdinalIgnoreCase));
+
+    if (raid == null)
+    {
+        await component.RespondAsync(
+            "Raid not found.",
+            ephemeral: true);
+        return;
+    }
+
+    // Find the user's registered characters
+    var registration = registrations.FirstOrDefault(
+        r => r.DiscordUserId == component.User.Id);
+
+    if (registration == null)
+    {
+        await component.RespondAsync(
+            "No characters registered.",
+            ephemeral: true);
+        return;
+    }
+
+    // Include older registrations
+    var characters = registration.Characters.ToList();
+
+    if (!string.IsNullOrWhiteSpace(registration.CharacterName) &&
+        !characters.Contains(
+            registration.CharacterName,
+            StringComparer.OrdinalIgnoreCase))
+    {
+        characters.Add(registration.CharacterName);
+    }
+
+    // Verify character ownership
+    var selectedCharacter = characters.FirstOrDefault(
+        c => c.Equals(
+            characterName,
+            StringComparison.OrdinalIgnoreCase));
+
+    if (selectedCharacter == null)
+    {
+        await component.RespondAsync(
+            "That character is not registered to you.",
+            ephemeral: true);
+        return;
+    }
+
+    // Prevent duplicate signups
+    var existingSignup = signups.FirstOrDefault(
+        s => s.RaidName.Equals(
+            raid.Name,
+            StringComparison.OrdinalIgnoreCase)
+            && s.DiscordUserId == component.User.Id);
+
+    if (existingSignup != null)
+    {
+        await component.RespondAsync(
+            "You are already signed up for this raid.",
+            ephemeral: true);
+        return;
+    }
+
+    // Create the signup
+    var signup = new RaidSignup
+    {
+        RaidName = raid.Name,
+        PlayerName = selectedCharacter,
+        Role = role,
+        DiscordUserId = component.User.Id
+    };
+
+    signups.Add(signup);
+    SaveSignups();
+
     await component.RespondAsync(
-        $"✅ You selected {characterName} as {role} for {raidName}!",
+        $"✅ {selectedCharacter} signed up for {raid.Name} as {role}!",
         ephemeral: true);
     }
