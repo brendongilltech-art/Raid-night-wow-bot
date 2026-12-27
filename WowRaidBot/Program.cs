@@ -18,13 +18,12 @@ var config = new DiscordSocketConfig
     var raids = LoadRaids();
     var signups = LoadSignups();
     var registrations = LoadRegistrations();
-    var rosterMessageIds = new Dictionary<string, ulong>(
-        StringComparer.OrdinalIgnoreCase);
-
+   var rosterMessageIds = LoadRosterMessages();
 
     const string RaidFile = "raids.json";
     const string SignupFile = "signups.json";
     const string RegistrationFile = "registrations.json";
+    const string RosterMessageFile = "roster-messages.json";
 
 
     client.Log += Log;
@@ -607,6 +606,7 @@ var config = new DiscordSocketConfig
         var rosterMessage = await message.Channel.SendMessageAsync(response);
         Console.WriteLine($"Roster Message ID: {rosterMessage.Id}");
         rosterMessageIds[raidName] = rosterMessage.Id;
+        SaveRosterMessages();
         return;
     }
 
@@ -892,6 +892,32 @@ var config = new DiscordSocketConfig
 
         File.WriteAllText(SignupFile, json);
         }
+    
+    void SaveRosterMessages()
+    {
+    var json = JsonSerializer.Serialize(
+        rosterMessageIds,
+        new JsonSerializerOptions { WriteIndented = true });
+
+    File.WriteAllText(RosterMessageFile, json);
+    }
+    Dictionary<string, ulong> LoadRosterMessages()
+    {
+    if (!File.Exists(RosterMessageFile))
+    {
+        return new Dictionary<string, ulong>(
+            StringComparer.OrdinalIgnoreCase);
+    }
+
+    var json = File.ReadAllText(RosterMessageFile);
+
+    var savedMessages =
+        JsonSerializer.Deserialize<Dictionary<string, ulong>>(json);
+
+    return new Dictionary<string, ulong>(
+        savedMessages ?? new Dictionary<string, ulong>(),
+        StringComparer.OrdinalIgnoreCase);
+    }
 
     // Display all characters registered to a Discord user
     async Task Characters(SocketMessage message)
