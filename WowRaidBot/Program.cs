@@ -18,6 +18,9 @@ var config = new DiscordSocketConfig
     var raids = LoadRaids();
     var signups = LoadSignups();
     var registrations = LoadRegistrations();
+    var rosterMessageIds = new Dictionary<string, ulong>(
+        StringComparer.OrdinalIgnoreCase);
+
 
     const string RaidFile = "raids.json";
     const string SignupFile = "signups.json";
@@ -524,6 +527,40 @@ var config = new DiscordSocketConfig
         signups.Remove(signupToRemove);
         SaveSignups();
 
+    if (rosterMessageIds.TryGetValue(raidName, out var messageId))
+    {
+        var existingMessage = await message.Channel.GetMessageAsync(messageId);
+        var updatedRoster = signups
+    .Where(s => s.RaidName.Equals(
+        raidName,
+        StringComparison.OrdinalIgnoreCase))
+    .ToList();
+    var updatedResponse =
+    $"Roster for {raidName}\n\n" +
+    $"Tanks\n{string.Join("\n", updatedRoster
+        .Where(s => s.Role.Equals("Tank", StringComparison.OrdinalIgnoreCase))
+        .Select(s => "- " + s.PlayerName))}\n\n" +
+    $"Healers\n{string.Join("\n", updatedRoster
+        .Where(s => s.Role.Equals("Healer", StringComparison.OrdinalIgnoreCase))
+        .Select(s => "- " + s.PlayerName))}\n\n" +
+    $"DPS\n{string.Join("\n", updatedRoster
+        .Where(s => s.Role.Equals("DPS", StringComparison.OrdinalIgnoreCase))
+        .Select(s => "- " + s.PlayerName))}";
+
+        Console.WriteLine(
+            existingMessage != null
+                ? $"Roster message retrieved for removal from {raidName}"
+                : $"Roster message not found for {raidName}");
+        if (existingMessage != null)
+    {
+        await message.Channel.ModifyMessageAsync(
+            messageId,
+            msg => msg.Content = updatedResponse
+        );
+
+        Console.WriteLine($"Live roster updated after removal from {raidName}");
+    }
+    }
         await message.Channel.SendMessageAsync(
             $"❌ {message.Author.Username} removed from {raidName}"
         );
@@ -552,14 +589,6 @@ var config = new DiscordSocketConfig
                     StringComparison.OrdinalIgnoreCase))
             .ToList();
 
-        if (!roster.Any())
-        {
-            await message.Channel.SendMessageAsync(
-                $"No signups for {raidName}"
-            );
-            return;
-        }
-
         var tanks = roster.Where(
             r => r.Role.Equals("Tank", StringComparison.OrdinalIgnoreCase));
 
@@ -575,8 +604,9 @@ var config = new DiscordSocketConfig
             $"Healers\n{string.Join("\n", healers.Select(h => "- " + h.PlayerName))}\n\n" +
             $"DPS\n{string.Join("\n", dps.Select(d => "- " + d.PlayerName))}";
 
-        await message.Channel.SendMessageAsync(response);
-
+        var rosterMessage = await message.Channel.SendMessageAsync(response);
+        Console.WriteLine($"Roster Message ID: {rosterMessage.Id}");
+        rosterMessageIds[raidName] = rosterMessage.Id;
         return;
     }
 
@@ -1257,6 +1287,42 @@ async Task ButtonClicked(SocketMessageComponent component)
 
     signups.Add(signup);
     SaveSignups();
+
+if (rosterMessageIds.TryGetValue(raid.Name, out var messageId))
+{
+    var existingMessage = await component.Channel.GetMessageAsync(messageId);
+
+    var updatedRoster = signups
+    .Where(s => s.RaidName.Equals(
+        raid.Name,
+        StringComparison.OrdinalIgnoreCase))
+    .ToList();
+    var updatedResponse =
+    $"Roster for {raid.Name}\n\n" +
+    $"Tanks\n{string.Join("\n", updatedRoster
+        .Where(s => s.Role.Equals("Tank", StringComparison.OrdinalIgnoreCase))
+        .Select(s => "- " + s.PlayerName))}\n\n" +
+    $"Healers\n{string.Join("\n", updatedRoster
+        .Where(s => s.Role.Equals("Healer", StringComparison.OrdinalIgnoreCase))
+        .Select(s => "- " + s.PlayerName))}\n\n" +
+    $"DPS\n{string.Join("\n", updatedRoster
+        .Where(s => s.Role.Equals("DPS", StringComparison.OrdinalIgnoreCase))
+        .Select(s => "- " + s.PlayerName))}";
+    if (existingMessage != null)
+    {
+    await component.Channel.ModifyMessageAsync(
+        messageId,
+        msg => msg.Content = updatedResponse
+    );
+
+    Console.WriteLine($"Live roster updated for {raid.Name}");
+    }
+
+    Console.WriteLine(
+        existingMessage != null
+            ? $"Roster message retrieved for {raid.Name}"
+            : $"Roster message not found for {raid.Name}");
+}
 
     await component.RespondAsync(
         $"✅ {selectedCharacter} signed up for {raid.Name} as {role}!",
