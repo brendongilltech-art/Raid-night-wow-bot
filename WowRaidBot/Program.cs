@@ -18,12 +18,16 @@ var config = new DiscordSocketConfig
     var raids = LoadRaids();
     var signups = LoadSignups();
     var registrations = LoadRegistrations();
-   var rosterMessageIds = LoadRosterMessages();
+    var rosterMessageIds = LoadRosterMessages();
+    var rosterChannelIds = LoadRosterChannels();
+    Console.WriteLine($"Loaded {rosterChannelIds.Count} roster channel IDs.");
 
     const string RaidFile = "raids.json";
     const string SignupFile = "signups.json";
     const string RegistrationFile = "registrations.json";
     const string RosterMessageFile = "roster-messages.json";
+    const string RosterChannelFile = "roster-channels.json";
+    
 
 
     client.Log += Log;
@@ -111,6 +115,13 @@ var config = new DiscordSocketConfig
         );
         return;
     }
+    if (raid.ChannelId != 0 && raid.ChannelId != message.Channel.Id)
+    {   
+    await message.Channel.SendMessageAsync(
+        "Please use the raid's assigned Discord channel for signup buttons."
+    );
+    return;
+    }
 
     var buttons = new ComponentBuilder()
         .WithButton("Tank", $"raid-tank:{raid.Name}", ButtonStyle.Primary)
@@ -133,6 +144,13 @@ var config = new DiscordSocketConfig
 
     {
         await CreateRaid(message);
+        return;
+    }
+    
+    // Set Raid Channel
+        if (command.StartsWith("!raid setchannel"))
+    {
+        await SetRaidChannel(message);
         return;
     }
 
@@ -228,6 +246,50 @@ var config = new DiscordSocketConfig
 
 
     }
+    
+    async Task SetRaidChannel(SocketMessage message)
+    {
+    if (message.Author is not SocketGuildUser guildUser ||
+        !guildUser.GuildPermissions.ManageChannels)
+    {
+        await message.Channel.SendMessageAsync(
+            "You need Manage Channels permission to change raid channels."
+        );
+        return;
+    }
+
+    var parts = message.Content.Split(
+        ' ', StringSplitOptions.RemoveEmptyEntries);
+
+    if (parts.Length != 3)
+    {
+        await message.Channel.SendMessageAsync(
+            "Usage: !raid setchannel <raid>"
+        );
+        return;
+    }
+    var raidName = parts[2];
+
+    var raid = raids.FirstOrDefault(
+    r => r.Name.Equals(
+        raidName,
+        StringComparison.OrdinalIgnoreCase));
+
+    if (raid == null)
+    {
+        await message.Channel.SendMessageAsync(
+            "Raid not found."
+        );
+        return;
+    }
+    raid.ChannelId = message.Channel.Id;
+    SaveRaids();
+
+        await message.Channel.SendMessageAsync(
+            $"✅ {raid.Name} is now assigned to this Discord channel."
+    );
+    }
+
     async Task CreateRaid(SocketMessage message)
     {
         var parts = message.Content.Split(' ');
@@ -240,11 +302,12 @@ var config = new DiscordSocketConfig
             return;
         }
 
-        var raid = new Raid
+      var raid = new Raid
         {
-            Date = parts[2],
-            Name = parts[3],
-            CreatedBy = message.Author.Username
+        Date = parts[2],
+        Name = parts[3],
+        CreatedBy = message.Author.Username,
+        ChannelId = message.Channel.Id
         };
 
         var existingRaid = raids.FirstOrDefault(
@@ -342,6 +405,27 @@ var config = new DiscordSocketConfig
     var raidName = parts[2];
     var characterName = parts[3];
     var role = parts[4];
+
+    var raid = raids.FirstOrDefault(
+    r => r.Name.Equals(
+        raidName,
+        StringComparison.OrdinalIgnoreCase));
+
+        if (raid == null)
+    {
+    await message.Channel.SendMessageAsync(
+        "Raid not found."
+    );
+    return;
+    }
+    
+    if (raid.ChannelId != 0 && raid.ChannelId != message.Channel.Id)
+    {
+    await message.Channel.SendMessageAsync(
+        "Please sign up in the raid's assigned Discord channel."
+    );
+    return;
+    }
 
     var registration = registrations.FirstOrDefault(
         r => r.DiscordUserId == message.Author.Id);
@@ -523,11 +607,16 @@ var config = new DiscordSocketConfig
             return;
         }
 
-        signups.Remove(signupToRemove);
-        SaveSignups();
+    signups.Remove(signupToRemove);
+    SaveSignups();
 
     if (rosterMessageIds.TryGetValue(raidName, out var messageId))
     {
+    if (rosterChannelIds.TryGetValue(raidName, out var channelId))
+    {
+        Console.WriteLine($"Saved roster channel for {raidName}: {channelId}");
+    }
+    
         var existingMessage = await message.Channel.GetMessageAsync(messageId);
         var updatedRoster = signups
     .Where(s => s.RaidName.Equals(
@@ -606,7 +695,10 @@ var config = new DiscordSocketConfig
         var rosterMessage = await message.Channel.SendMessageAsync(response);
         Console.WriteLine($"Roster Message ID: {rosterMessage.Id}");
         rosterMessageIds[raidName] = rosterMessage.Id;
+        rosterChannelIds[raidName] = message.Channel.Id;
+        Console.WriteLine($"Roster Channel ID for {raidName}: {message.Channel.Id}");
         SaveRosterMessages();
+        SaveRosterChannels();
         return;
     }
 
@@ -635,6 +727,14 @@ var config = new DiscordSocketConfig
             "Raid not found."
         );
         return;
+    }
+
+    if (raid.ChannelId != 0 && raid.ChannelId != message.Channel.Id)
+    {
+    await message.Channel.SendMessageAsync(
+        "Please sign up in the raid's assigned Discord channel."
+    );
+    return;
     }
 
     var roster = signups
@@ -901,6 +1001,16 @@ var config = new DiscordSocketConfig
 
     File.WriteAllText(RosterMessageFile, json);
     }
+    
+    void SaveRosterChannels()
+    {
+    var json = JsonSerializer.Serialize(
+        rosterChannelIds,
+        new JsonSerializerOptions { WriteIndented = true });
+
+    File.WriteAllText(RosterChannelFile, json);
+    }
+    
     Dictionary<string, ulong> LoadRosterMessages()
     {
     if (!File.Exists(RosterMessageFile))
@@ -916,6 +1026,24 @@ var config = new DiscordSocketConfig
 
     return new Dictionary<string, ulong>(
         savedMessages ?? new Dictionary<string, ulong>(),
+        StringComparer.OrdinalIgnoreCase);
+    }
+    
+    Dictionary<string, ulong> LoadRosterChannels()
+    {
+    if (!File.Exists(RosterChannelFile))
+    {
+        return new Dictionary<string, ulong>(
+            StringComparer.OrdinalIgnoreCase);
+    }
+
+    var json = File.ReadAllText(RosterChannelFile);
+
+    var savedChannels =
+        JsonSerializer.Deserialize<Dictionary<string, ulong>>(json);
+
+    return new Dictionary<string, ulong>(
+        savedChannels ?? new Dictionary<string, ulong>(),
         StringComparer.OrdinalIgnoreCase);
     }
 
@@ -1249,6 +1377,13 @@ async Task ButtonClicked(SocketMessageComponent component)
             ephemeral: true);
         return;
     }
+    if (raid.ChannelId != 0 && raid.ChannelId != component.Channel.Id)
+    {
+    await component.RespondAsync(
+        "Please sign up in the raid's assigned Discord channel.",
+        ephemeral: true);
+    return;
+    }
 
     // Find the user's registered characters
     var registration = registrations.FirstOrDefault(
@@ -1314,9 +1449,25 @@ async Task ButtonClicked(SocketMessageComponent component)
     signups.Add(signup);
     SaveSignups();
 
-if (rosterMessageIds.TryGetValue(raid.Name, out var messageId))
-{
-    var existingMessage = await component.Channel.GetMessageAsync(messageId);
+    if (rosterMessageIds.TryGetValue(raid.Name, out var messageId))
+    {
+        if (rosterChannelIds.TryGetValue(raid.Name, out var channelId))
+    {
+    Console.WriteLine($"Saved roster channel for {raid.Name}: {channelId}");
+    }
+    
+    var rosterChannel = rosterChannelIds.TryGetValue(raid.Name, out var savedChannelId)
+    ? client.GetChannel(savedChannelId) as IMessageChannel
+    : null;
+
+    Console.WriteLine(
+    rosterChannel != null
+        ? $"Roster channel resolved for {raid.Name}"
+        : $"Roster channel unavailable for {raid.Name}");
+
+   var existingMessage = rosterChannel != null
+    ? await rosterChannel.GetMessageAsync(messageId)
+    : null;
 
     var updatedRoster = signups
     .Where(s => s.RaidName.Equals(
@@ -1334,11 +1485,11 @@ if (rosterMessageIds.TryGetValue(raid.Name, out var messageId))
     $"DPS\n{string.Join("\n", updatedRoster
         .Where(s => s.Role.Equals("DPS", StringComparison.OrdinalIgnoreCase))
         .Select(s => "- " + s.PlayerName))}";
-    if (existingMessage != null)
+    if (existingMessage != null && rosterChannel != null)
     {
-    await component.Channel.ModifyMessageAsync(
-        messageId,
-        msg => msg.Content = updatedResponse
+    await rosterChannel.ModifyMessageAsync(
+    messageId,
+    msg => msg.Content = updatedResponse
     );
 
     Console.WriteLine($"Live roster updated for {raid.Name}");
@@ -1348,7 +1499,7 @@ if (rosterMessageIds.TryGetValue(raid.Name, out var messageId))
         existingMessage != null
             ? $"Roster message retrieved for {raid.Name}"
             : $"Roster message not found for {raid.Name}");
-}
+    }
 
     await component.RespondAsync(
         $"✅ {selectedCharacter} signed up for {raid.Name} as {role}!",
