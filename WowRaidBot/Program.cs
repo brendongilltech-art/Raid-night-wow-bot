@@ -282,6 +282,13 @@ var config = new DiscordSocketConfig
         );
         return;
     }
+    var oldChannelId = raid.ChannelId;
+
+    if (oldChannelId != 0 && oldChannelId != message.Channel.Id)
+    {
+    Console.WriteLine(
+        $"Raid {raid.Name} moved from channel {oldChannelId} to {message.Channel.Id}");
+    }
     raid.ChannelId = message.Channel.Id;
     SaveRaids();
 
@@ -670,6 +677,26 @@ var config = new DiscordSocketConfig
 
         var raidName = parts[2];
 
+        var raid = raids.FirstOrDefault(
+    r => r.Name.Equals(
+        raidName,
+        StringComparison.OrdinalIgnoreCase));
+
+    if (raid == null)
+    {
+    await message.Channel.SendMessageAsync("Raid not found.");
+    return;
+    }
+    Console.WriteLine($"Raid assigned channel: {raid.ChannelId}");
+    Console.WriteLine($"Roster command channel: {message.Channel.Id}");
+    if (raid.ChannelId != 0 && raid.ChannelId != message.Channel.Id)
+    {
+    await message.Channel.SendMessageAsync(
+        "Please create the roster in the raid's assigned Discord channel."
+    );
+    return;
+    }
+
         var roster = signups
             .Where(s =>
                 s.RaidName.Equals(
@@ -691,6 +718,40 @@ var config = new DiscordSocketConfig
             $"Tanks\n{string.Join("\n", tanks.Select(t => "- " + t.PlayerName))}\n\n" +
             $"Healers\n{string.Join("\n", healers.Select(h => "- " + h.PlayerName))}\n\n" +
             $"DPS\n{string.Join("\n", dps.Select(d => "- " + d.PlayerName))}";
+
+    if (rosterMessageIds.TryGetValue(raidName, out var oldMessageId) &&
+    rosterChannelIds.TryGetValue(raidName, out var oldChannelId))
+    {
+    Console.WriteLine(
+        $"Previous roster for {raidName}: Message {oldMessageId}, Channel {oldChannelId}");
+        var previousChannel = client.GetChannel(oldChannelId) as IMessageChannel;
+
+        if (previousChannel != null)
+    {
+    var previousMessage = await previousChannel.GetMessageAsync(oldMessageId);
+
+    Console.WriteLine(
+        previousMessage != null
+            ? $"Previous roster message exists for {raidName}"
+            : $"Previous roster message not found for {raidName}");
+    }
+
+    Console.WriteLine(
+    previousChannel != null
+        ? $"Previous roster channel found for {raidName}"
+        : $"Previous roster channel unavailable for {raidName}");
+    }
+ 
+    if (rosterMessageIds.TryGetValue(raidName, out var trackedMessageId) &&
+    rosterChannelIds.TryGetValue(raidName, out var trackedChannelId) &&
+    trackedChannelId == message.Channel.Id &&
+    await message.Channel.GetMessageAsync(trackedMessageId) != null)
+    {
+    await message.Channel.SendMessageAsync(
+        $"A roster for {raidName} is already tracked in this channel."
+    );
+    return;
+    }
 
         var rosterMessage = await message.Channel.SendMessageAsync(response);
         Console.WriteLine($"Roster Message ID: {rosterMessage.Id}");
