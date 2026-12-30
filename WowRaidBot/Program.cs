@@ -725,6 +725,12 @@ var config = new DiscordSocketConfig
     Console.WriteLine(
         $"Previous roster for {raidName}: Message {oldMessageId}, Channel {oldChannelId}");
         var previousChannel = client.GetChannel(oldChannelId) as IMessageChannel;
+        if (oldChannelId != message.Channel.Id)
+    {
+    Console.WriteLine(
+        $"Roster channel change detected for {raidName}: " +
+        $"{oldChannelId} -> {message.Channel.Id}");
+    }
 
         if (previousChannel != null)
     {
@@ -734,6 +740,14 @@ var config = new DiscordSocketConfig
         previousMessage != null
             ? $"Previous roster message exists for {raidName}"
             : $"Previous roster message not found for {raidName}");
+            if (oldChannelId != message.Channel.Id &&
+    previousMessage is IUserMessage oldRoster)
+    {
+    await oldRoster.ModifyAsync(m =>
+        m.Content = $"📦 ARCHIVED - {raidName} roster moved to another channel");
+
+    Console.WriteLine($"Archived previous roster for {raidName}");
+    }
     }
 
     Console.WriteLine(
