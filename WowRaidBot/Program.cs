@@ -589,6 +589,23 @@ var config = new DiscordSocketConfig
         }
 
         var raidName = parts[2];
+
+        var raid = raids.FirstOrDefault(
+            r => r.Name.Equals(raidName, StringComparison.OrdinalIgnoreCase));
+
+        if (raid == null)
+        {
+            await message.Channel.SendMessageAsync("Raid not found.");
+            return;
+        }
+
+        if (raid.ChannelId != 0 && raid.ChannelId != message.Channel.Id)
+        {
+            await message.Channel.SendMessageAsync(
+            "Please remove your signup in the raid's assigned Discord channel."
+            );
+            return;
+        }
         var registration = registrations.FirstOrDefault(
         r => r.DiscordUserId == message.Author.Id);
 
@@ -624,7 +641,14 @@ var config = new DiscordSocketConfig
         Console.WriteLine($"Saved roster channel for {raidName}: {channelId}");
     }
     
-        var existingMessage = await message.Channel.GetMessageAsync(messageId);
+    var rosterChannel = rosterChannelIds.TryGetValue(raidName, out var savedChannelId)
+    ? client.GetChannel(savedChannelId) as IMessageChannel
+    : null;
+
+    var existingMessage = rosterChannel != null
+    ? await rosterChannel.GetMessageAsync(messageId)
+    : null;
+
         var updatedRoster = signups
     .Where(s => s.RaidName.Equals(
         raidName,
@@ -646,9 +670,9 @@ var config = new DiscordSocketConfig
             existingMessage != null
                 ? $"Roster message retrieved for removal from {raidName}"
                 : $"Roster message not found for {raidName}");
-        if (existingMessage != null)
+        if (rosterChannel != null && existingMessage != null)
     {
-        await message.Channel.ModifyMessageAsync(
+        await rosterChannel.ModifyMessageAsync(
             messageId,
             msg => msg.Content = updatedResponse
         );
