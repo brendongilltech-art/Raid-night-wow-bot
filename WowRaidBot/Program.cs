@@ -1191,9 +1191,10 @@ var config = new DiscordSocketConfig
         $"Your Characters:\n{characterList}"
     );
     }
+    
     // Handle Discord button clicks
-async Task ButtonClicked(SocketMessageComponent component)
-{
+    async Task ButtonClicked(SocketMessageComponent component)
+    {
     var buttonId = component.Data.CustomId;
 
     // Keep our original test button working
@@ -1218,6 +1219,27 @@ async Task ButtonClicked(SocketMessageComponent component)
 
     var action = parts[0];
     var raidName = parts[1];
+    var raid = raids.FirstOrDefault(
+      r => r.Name.Equals(
+            raidName,
+            StringComparison.OrdinalIgnoreCase));
+
+    if (raid == null)   
+    {
+        await component.RespondAsync(
+            "Raid not found.",
+            ephemeral: true);
+        return;
+    }
+
+    if (raid.ChannelId != 0 &&
+        raid.ChannelId != component.Channel.Id)
+    {
+        await component.RespondAsync(
+            "Please use raid buttons in the raid's assigned Discord channel.",
+            ephemeral: true);
+        return;
+    }
 
     string response = "unknown raid button";
 
